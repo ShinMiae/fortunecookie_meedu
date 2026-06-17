@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥠 파스텔 포춘쿠키 - 오늘의 교직 운세</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti (폭죽 효과) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- FontAwesome (아이콘) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nanum+Neo:wght@400;700;800&display=swap');
+        
+        body {
+            font-family: 'Nanum Neo', sans-serif;
+            background: linear-gradient(135deg, #FFE5EC 0%, #F0E6FF 50%, #E8F0FE 100%);
+        }
+        
+        .comfortaa {
+            font-family: 'Comfortaa', cursive;
+        }
+
+        /* 쿠키 굽기 및 분리 애니메이션 */
+        .cookie-wrapper {
+            perspective: 1000px;
+        }
+
+        .cookie-shake {
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        /* 반으로 쪼개지는 연출 */
+        .cookie-left {
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: left center;
+        }
+        .cookie-right {
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: right center;
+        }
+
+        .split .cookie-left {
+            transform: translateX(-60px) rotate(-25deg);
+        }
+        .split .cookie-right {
+            transform: translateX(60px) rotate(25deg);
+        }
+
+        /* 쪽지 솟아오르기 */
+        .paper {
+            opacity: 0;
+            transform: translateY(40px) scale(0.8);
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .split .paper {
+            opacity: 1;
+            transform: translateY(-50px) scale(1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- 귀여운 배경 데코 방울들 -->
+    <div class="absolute top-10 left-10 w-24 h-24 bg-pink-200 rounded-full blur-2xl opacity-60"></div>
+    <div class="absolute bottom-10 right-10 w-32 h-32 bg-purple-200 rounded-full blur-3xl opacity-60"></div>
+    <div class="absolute top-1/3 right-20 w-16 h-16 bg-blue-200 rounded-full blur-xl opacity-40"></div>
+
+    <!-- 메인 컨테이너 (글래스모피즘) -->
+    <div class="relative bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl p-6 md:p-8 max-w-xl w-full border border-white/50 text-center">
+        
+        <!-- 탑 배지 -->
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-indigo-50 rounded-full text-indigo-600 text-xs font-bold mb-4 shadow-sm">
+            <span class="animate-pulse">✨</span> 2026 부여교육지원청 신규교사 특별직무연수
+        </div>
+
+        <!-- 헤더 -->
+        <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight leading-tight">
+            🔮 <span class="bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">교직운세 포춘쿠키</span> 추첨기
+        </h1>
+        <p class="text-slate-500 text-sm mt-1">노션 DB와 실시간으로 동기화되어 움직이는 스마트한 웹앱</p>
+
+        <!-- 세팅 및 입력창 그리드 -->
+        <div class="grid grid-cols-1 gap-4 mt-6 text-left">
+            
+            <!-- 아코디언 설정창 -->
+            <details id="setupDetails" class="bg-slate-50/50 rounded-2xl border border-slate-200/60 overflow-hidden">
+                <summary class="flex justify-between items-center p-4 font-bold text-slate-700 text-sm cursor-pointer hover:bg-slate-50 transition">
+                    <span><i class="fa-solid fa-gears text-purple-500 mr-2"></i>노션 실시간 연동 설정</span>
+                    <span class="text-xs text-purple-600 underline">열기/닫기</span>
+                </summary>
+                <div class="p-4 pt-0 space-y-3 text-xs border-t border-slate-100 bg-white">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Notion API Key (Secret)</label>
+                        <div class="relative">
+                            <input type="password" id="notionToken" class="w-full p-2.5 pr-10 border rounded-xl border-slate-200 focus:ring-2 focus:ring-purple-400 focus:outline-none" placeholder="secret_...">
+                            <button onclick="togglePassword()" class="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-eye" id="eyeIcon"></i></button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Database ID</label>
+                        <input type="text" id="databaseId" class="w-full p-2.5 border rounded-xl border-slate-200 focus:ring-2 focus:ring-purple-400 focus:outline-none" placeholder="32자리 ID 입력">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="fetchNotionNames()" class="flex-1 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-extrabold py-2.5 rounded-xl transition shadow-md cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-rotate"></i> 노션 DB 불러오기
+                        </button>
+                        <button onclick="clearSavedData()" class="px-3 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl transition" title="설정 초기화">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            </details>
+
+            <!-- 명단 및 수동 입력 토글 -->
+            <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-200/60">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-sm font-bold text-slate-700">
+                        👥 사전 설문지 참여 선생님 명단 (<span id="count" class="font-bold text-purple-600">0</span>명 로드됨)
+                    </label>
+                    <button onclick="toggleEditMode()" id="editModeBtn" class="text-xs text-indigo-600 hover:underline">
+                        <i class="fa-solid fa-pen-to-square"></i> 직접 입력/수정하기
+                    </button>
+                </div>
+                <textarea id="nameInput" class="w-full h-16 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-400 focus:outline-none text-xs resize-none bg-slate-100/60 text-slate-600 font-medium" readonly placeholder="위 노션 연동을 완료하시거나, 오른쪽 우측 '직접 입력하기'를 눌러 이름을 넣어주세요!"></textarea>
+            </div>
+        </div>
+
+        <!-- 포춘쿠키 구워지는 시각 인터랙션 영역 -->
+        <div class="my-8 flex justify-center items-center h-48 relative">
+            <div id="cookieContainer" class="cookie-wrapper cursor-pointer relative" onclick="triggerDraw()">
+                <!-- 포춘 쿠키 (SVG 벡터 그래픽으로 귀엽고 세련되게 디자인) -->
+                <svg id="cookieSvg" class="w-48 h-48 filter drop-shadow-md transition-transform duration-500 hover:scale-105" viewBox="0 0 200 200">
+                    <!-- 쿠키 왼쪽 부분 -->
+                    <g class="cookie-left">
+                        <path d="M100,50 C50,50 30,90 30,120 C30,150 60,165 95,155 C90,135 90,110 100,100 Z" fill="#F4CB91" stroke="#D3A261" stroke-width="2"/>
+                        <!-- 깊이감을 위한 음영 -->
+                        <path d="M100,100 C90,110 90,135 95,155 C70,155 45,140 40,120 C40,100 55,65 95,53 Z" fill="#E8B578" opacity="0.4"/>
+                    </g>
+                    <!-- 쿠키 오른쪽 부분 -->
+                    <g class="cookie-right">
+                        <path d="M100,50 C150,50 170,90 170,120 C170,150 140,165 105,155 C110,135 110,110 100,100 Z" fill="#F4CB91" stroke="#D3A261" stroke-width="2"/>
+                        <!-- 깊이감을 위한 음영 -->
+                        <path d="M100,100 C110,110 110,135 105,155 C130,155 155,140 160,120 C160,100 145,65 105,53 Z" fill="#E2AB6B" opacity="0.4"/>
+                    </g>
+                    <!-- 쪼개지기 전 가운데 접힌 선 데코 -->
+                    <path id="foldLine" d="M100,50 L100,150" stroke="#C29150" stroke-width="2" stroke-dasharray="3,3"/>
+                </svg>
+
+                <!-- 포춘쿠키 안에서 솟아오르는 쪽지 -->
+                <div class="paper absolute inset-0 flex justify-center items-center pointer-events-none z-10">
+                    <div class="bg-amber-50 px-5 py-3 rounded-md shadow-lg border border-amber-200 text-center max-w-[280px]">
+                        <p class="text-[10px] font-bold text-amber-600 tracking-widest mb-1">🌟 오늘의 주인공 🌟</p>
+                        <h3 id="winnerName" class="text-lg font-black text-slate-800 my-0.5">홍길동 선생님</h3>
+                        <div class="border-t border-amber-200/60 my-1.5"></div>
+                        <p id="fortuneText" class="text-[11px] text-slate-600 font-bold leading-normal">
+                            "나이스가 렉 없이 로그인되는 축복이 깃듭니다!"
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 추첨 버튼 -->
+        <button onclick="triggerDraw()" id="drawBtn" class="w-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold py-4 px-6 rounded-2xl transition duration-300 shadow-xl transform active:scale-[0.98] cursor-pointer text-base">
+            포춘쿠키 굽기 & 운세 추첨 🔮
+        </button>
+
+        <!-- 하단 가이드 링크 -->
+        <div class="mt-4 text-xs text-slate-400">
+            쿠키 이미지나 하단 버튼을 클릭하면 추첨이 시작됩니다.
+        </div>
+    </div>
+
+    <!-- 신규 교사용 유쾌한 운세 리스트 -->
+    <script>
+        const fortunes = [
+            "교장·교감 선생님이 멀리서 흐뭇한 미소만 짓고 지나가실 무풍지대 운명입니다. (스타벅스 쿠키 세트 당첨!)",
+            "이번 달 기안한 모든 공문이 단 한 번의 반려 없이 기적의 프리패스로 즉시 통과될 상입니다! (멀티탭 당첨!)",
+            "나이스(NEIS)가 단 1초의 렉도 없이 가볍게 로그인되고, 비밀번호 변경 주기도 비껴갈 대길의 기운입니다. (커피 쿠폰!)",
+            "첫 학부모 상담 날, 손을 부여잡고 감사의 눈물을 흘리시는 은혜 가득한 학부모님을 만날 운명입니다. (비타민 음료!)",
+            "동학년 교무실 자리에 앉자마자 부장님이 따뜻한 아메리카노와 최애 도넛을 배달해 주실 기운입니다. (초콜릿 기프티콘!)",
+            "신들린 마우스 클릭질로 공문 처리 속도가 400% 상승하여 당당하게 무결 칼퇴를 거머쥘 보랏빛 미래입니다. (커피 쿠폰!)",
+            "자리 배치 앱을 돌렸는데, 기적처럼 가장 조용하고 협조적인 학생들만 앞줄에 올망졸망 모여 앉을 최상의 대운입니다. (에너지바!)"
+        ];
+
+        let drawnNames = [];
+        let isDrawing = false;
+        let isManualMode = false;
+
+        // 브라우저 Audio Context API (효과음 합성기 - 파일 필요 없음)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            // 사용자 제스처 대응 구동 보장
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                // 톡 소리
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'shake') {
+                // 두구두구 드럼롤 느낌의 주기적 저음 진동
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(90, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(120, audioCtx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } else if (type === 'pop') {
+                // 또롱~ 팅그렁 하는 청량한 사운드 (두 개 톤 합성)
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+                
+                // 보조 배음 하모니
+                setTimeout(() => {
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.frequency.setValueAtTime(1046.5, audioCtx.currentTime); // C6
+                    gain2.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc2.start();
+                    osc2.stop(audioCtx.currentTime + 0.25);
+                }, 80);
+            }
+        }
+
+        // 페이지 로드 시 로컬 스토리지에 저장된 노션 세팅 복구하기
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedToken = localStorage.getItem('notion_token');
+            const savedDbId = localStorage.getItem('notion_db_id');
+            const savedNames = localStorage.getItem('manual_names');
+
+            if (savedToken) document.getElementById('notionToken').value = savedToken;
+            if (savedDbId) document.getElementById('databaseId').value = savedDbId;
+            
+            if (savedNames) {
+                drawnNames = savedNames.split(',').map(n => n.trim()).filter(Boolean);
+                updateNamesTextArea();
+            } else {
+                // 초기 데모 더미데이터
+                drawnNames = ["신미애", "정유진", "박성수", "최다정", "이지민", "강현우"];
+                updateNamesTextArea();
+            }
+        });
+
+        // 비밀번호 숨기기 / 보이기 토글
+        function togglePassword() {
+            const tokenInput = document.getElementById('notionToken');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (tokenInput.type === 'password') {
+                tokenInput.type = 'text';
+                eyeIcon.className = 'fa-solid fa-eye-slash';
+            } else {
+                tokenInput.type = 'password';
+                eyeIcon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        // 수동 모드 편집 활성화
+        function toggleEditMode() {
+            playSound('click');
+            const nameInput = document.getElementById('nameInput');
+            const editModeBtn = document.getElementById('editModeBtn');
+            
+            if (!isManualMode) {
+                isManualMode = true;
+                nameInput.removeAttribute('readonly');
+                nameInput.classList.remove('bg-slate-100/60', 'text-slate-600');
+                nameInput.classList.add('bg-white', 'border-purple-300', 'text-slate-800');
+                nameInput.placeholder = "이름들을 공백이나 콤마(,)로 구분해서 자유롭게 적어보세요!";
+                editModeBtn.innerHTML = "<i class='fa-solid fa-check-double'></i> 수동 입력 완료";
+            } else {
+                isManualMode = false;
+                nameInput.setAttribute('readonly', 'true');
+                nameInput.classList.add('bg-slate-100/60', 'text-slate-600');
+                nameInput.classList.remove('bg-white', 'border-purple-300', 'text-slate-800');
+                
+                // 텍스트 분석해서 배열에 담기
+                drawnNames = nameInput.value.split(/[\s,]+/).map(n => n.trim()).filter(Boolean);
+                localStorage.setItem('manual_names', drawnNames.join(', '));
+                updateNamesTextArea();
+                editModeBtn.innerHTML = "<i class='fa-solid fa-pen-to-square'></i> 직접 입력/수정하기";
+                alert("입력한 명단이 성공적으로 로컬 저장소에 반영되었습니다!");
+            }
+        }
+
+        function updateNamesTextArea() {
+            document.getElementById('nameInput').value = drawnNames.join(', ');
+            document.getElementById('count').innerText = drawnNames.length;
+        }
+
+        // 저장 정보 삭제
+        function clearSavedData() {
+            playSound('click');
+            if (confirm("저장된 Notion 연결 정보를 모두 지우시겠습니까?")) {
+                localStorage.removeItem('notion_token');
+                localStorage.removeItem('notion_db_id');
+                document.getElementById('notionToken').value = '';
+                document.getElementById('databaseId').value = '';
+                alert("설정이 초기화되었습니다.");
+            }
+        }
+
+        // CORS 프록시 활용하여 노션 DB에서 연수생 정보 당겨오기
+        async function fetchNotionNames() {
+            playSound('click');
+            const token = document.getElementById('notionToken').value.trim();
+            const dbId = document.getElementById('databaseId').value.trim();
+
+            if (!token || !dbId) {
+                alert("설정창에 Notion API Key와 Database ID를 모두 완벽히 입력해주세요!");
+                return;
+            }
+
+            // 나중을 위한 로컬 스토리지 보관
+            localStorage.setItem('notion_token', token);
+            localStorage.setItem('notion_db_id', dbId);
+
+            // 로딩 표시
+            const countSpan = document.getElementById('count');
+            countSpan.innerText = "로딩 중...";
+
+            const proxyUrl = 'https://api.allorigins.win/raw?url=';
+            const notionUrl = `https://api.notion.com/v1/databases/${dbId}/query`;
+
+            try {
+                const response = await fetch(proxyUrl + encodeURIComponent(notionUrl), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Notion-Version': '2022-06-28',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({})
+                });
+
+                if (!response.ok) throw new Error('네트워크 응답 오류');
+
+                const data = await response.json();
+                
+                drawnNames = data.results.map(page => {
+                    const nameProp = page.properties['이름'] || page.properties['Name'] || page.properties['name'];
+                    if (nameProp && nameProp.title && nameProp.title[0]) {
+                        return nameProp.title[0].plain_text;
+                    }
+                    return null;
+                }).filter(Boolean);
+
+                if (drawnNames.length === 0) {
+                    alert("성공적으로 노션 DB에 들어갔으나 '이름' 컬럼(제목 형식)에 들어있는 데이터가 없습니다. 속성 형식을 다시 한번 확인해주세요!");
+                    countSpan.innerText = "0";
+                    return;
+                }
+
+                updateNamesTextArea();
+                localStorage.setItem('manual_names', drawnNames.join(', '));
+                
+                // 설정창 닫기
+                document.getElementById('setupDetails').removeAttribute('open');
+                
+                // 기분 좋은 축하음과 알림
+                playSound('pop');
+                alert(`🌈 완벽합니다! 노션 학생 DB에서 실시간으로 ${drawnNames.length}명의 연수 대상 선생님 명단을 성공적으로 동기화하였습니다.`);
+
+            } catch (error) {
+                console.error(error);
+                countSpan.innerText = "실패";
+                alert("노션 DB 데이터를 긁어오는 데 실패했습니다.\n1. API 연결 설정 권한 확인\n2. 주소창의 32자리 데이터베이스 ID 확인\n3. 학교 보안망/와이파이 차단 여부 확인");
+            }
+        }
+
+        // 포춘쿠키 추첨 실행
+        function triggerDraw() {
+            if (isDrawing) return;
+
+            if (isManualMode) {
+                alert("수동 입력 모드가 켜져 있습니다. 우측 상단 '수동 입력 완료' 버튼을 먼저 눌러 수동 입력을 완료해 주세요!");
+                return;
+            }
+
+            if (drawnNames.length === 0) {
+                alert("명단에 참여할 선생님 이름이 단 한 명도 없습니다. 수동으로 채워 넣거나 노션 연동을 먼저 해주세요!");
+                return;
+            }
+
+            isDrawing = true;
+            
+            // UI 원복 및 초기화
+            const container = document.getElementById('cookieContainer');
+            const drawBtn = document.getElementById('drawBtn');
+            const foldLine = document.getElementById('foldLine');
+            
+            container.classList.remove('split');
+            foldLine.setAttribute('stroke', '#C29150');
+            drawBtn.disabled = true;
+            drawBtn.innerText = "포춘쿠키 예쁘게 굽는 중... ⏳";
+
+            // 쿠키 흔들리는 소리(드럼롤 효과) 및 애니메이션 주기적 재생
+            container.classList.add('cookie-shake');
+            let shakeInterval = setInterval(() => {
+                playSound('shake');
+            }, 120);
+
+            // 약 1.8초 동안 신나게 흔들린 뒤 반으로 가르며 추첨
+            setTimeout(() => {
+                clearInterval(shakeInterval);
+                container.classList.remove('cookie-shake');
+                container.classList.add('split');
+                foldLine.setAttribute('stroke', 'transparent'); // 갈라졌으니 접힌 선 숨기기
+
+                // 랜덤 명단 및 랜덤 운세 매칭
+                const randomName = drawnNames[Math.floor(Math.random() * drawnNames.length)];
+                const randomFortune = fortunes[Math.floor(Math.random() * fortunes.length)];
+
+                // 돔 노드 삽입
+                document.getElementById('winnerName').innerText = `✨ ${randomName} 선생님 ✨`;
+                document.getElementById('fortuneText').innerText = randomFortune;
+
+                // 펑~ 청량한 소리와 함께 축포 터뜨리기
+                playSound('pop');
+                
+                // 폭죽 이펙트 파라미터 (좌우 균형 있게)
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+
+                // 뒤이어 자잘하게 한 번 더 터뜨리기 (시각적 재미 강화)
+                setTimeout(() => {
+                    confetti({
+                        particleCount: 50,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0 }
+                    });
+                    confetti({
+                        particleCount: 50,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1 }
+                    });
+                }, 250);
+
+                // 버튼 원상복귀
+                drawBtn.disabled = false;
+                drawBtn.innerText = "한 번 더 쿠키 열어보기 🔄";
+                isDrawing = false;
+            }, 1800);
+        }
+    </script>
+</body>
+</html>
